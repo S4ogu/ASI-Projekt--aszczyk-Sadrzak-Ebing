@@ -55,6 +55,25 @@ class ModelPackage:
         predictions = self.model.predict(frame[self.features()])
         return pd.Series(predictions, index=frame.index, name="prediction").astype(int)
 
+    def predict_proba(self, frame):
+        """Prawdopodobieństwo klasy pozytywnej (zakodowanej jako 1) dla każdego rekordu."""
+        missing = [name for name in self.features() if name not in frame.columns]
+        if missing:
+            raise ModelPackageError(f"Brakujące kolumny w ramce danych: {missing}")
+        proba = self.model.predict_proba(frame[self.features()])
+        if isinstance(proba, pd.DataFrame):  # AutoGluon: kolumny = etykiety klas
+            column = 1 if 1 in proba.columns else proba.columns[-1]
+            values = proba[column].to_numpy()
+        else:  # sklearn: ndarray, kolumny w kolejności model.classes_
+            classes = list(getattr(self.model, "classes_", [0, 1]))
+            values = proba[:, classes.index(1) if 1 in classes else -1]
+        return pd.Series(values, index=frame.index, name="probability").astype(float)
+
+    def version(self):
+        """Czytelna wersja modelu do odpowiedzi API, np. ``LightGBMXT_BAG_L1_FULL@d4fc1e9``."""
+        name = self.metadata.get("model_name") or self.metadata["model_type"]
+        return f"{name}@{str(self.metadata['git_sha'])[:7]}"
+
 
 def library_versions():
     """Zwraca słownik z wersjami bibliotek, które są śledzone w metadanych pakietu modelu."""
