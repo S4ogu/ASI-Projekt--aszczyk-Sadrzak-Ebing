@@ -6,10 +6,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from asi_project.api.main import create_app
-from asi_project.api.repository import DisabledPredictionRepository, Prediction, SQLPredictionRepository
+from asi_project.api.repository import (
+    DisabledPredictionRepository,
+    Prediction,
+    SQLPredictionRepository,
+)
+
 
 def _sqlite_url(tmp_path):
     return f"sqlite:///{(tmp_path / 'predictions.db').as_posix()}"
+
 
 def test_sql_repository_stores_record(tmp_path):
     repo = SQLPredictionRepository(_sqlite_url(tmp_path))
@@ -21,6 +27,7 @@ def test_sql_repository_stores_record(tmp_path):
     assert record.created_at is not None
     repo.close()
 
+
 def test_predict_in_sql_mode_saves_prediction(tmp_path, settings, fake_model, auth, valid_payload):
     sql_settings = settings.model_copy(
         update={"persistence": "sql", "database_url": _sqlite_url(tmp_path)}
@@ -29,6 +36,7 @@ def test_predict_in_sql_mode_saves_prediction(tmp_path, settings, fake_model, au
         assert client.get("/healthz").json()["persistence"] == "sql"
         assert client.post("/predict", json=valid_payload, headers=auth).status_code == 200
         assert client.app.state.repository.count_predictions() == 1
+
 
 def test_disabled_mode_predicts_without_saving(tmp_path, settings, fake_model, auth, valid_payload):
     disabled = settings.model_copy(update={"database_url": _sqlite_url(tmp_path)})
