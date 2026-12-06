@@ -210,3 +210,14 @@ kedro run
 **Metryki modelu**:
 
 ścieżka data/08_reporting/metrics.json
+
+## FastAPI quickstart (Sprint 4)
+1. zainstaluj zależności FastAPI w środowisku asi-ml
+2. skopiuj przykładowy .env i uzupełnij wartości
+3. odpal aplikację FastAPI
+
+```python
+pip install -r requirements/api.txt -c constraints.txt
+cp .env.example .env
+uvicorn asi_project.api.main:create_app --factory --port 8000
+```
