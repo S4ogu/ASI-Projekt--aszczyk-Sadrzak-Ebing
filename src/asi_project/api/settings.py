@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # Brak wartości domyślnej: usługa nie wystartuje bez skonfigurowanego tokenu.
     api_key: SecretStr = Field(min_length=1)
-    model_path: str = "data/06_models/production/model/model.joblib"
+    model_path: str = "data/06_models/production"
     persistence: PersistenceMode = "disabled"
     database_url: str = "sqlite:///./data/predictions.db"
 
