@@ -1,5 +1,7 @@
 """Testy API (kroki 1-7 Sprintu 4): /healthz, kontrakt /predict, walidacja 422 i API_KEY 401."""
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
@@ -110,3 +112,25 @@ def test_settings_read_from_env(monkeypatch):
     assert settings.api_key.get_secret_value() == "from-env"
     assert settings.persistence == "sql"
     assert "from-env" not in repr(settings)
+
+
+def test_predict_emits_json_log(client, auth, valid_payload, capsys):
+    response = client.post("/predict", json=valid_payload, headers=auth)
+    assert response.status_code == 200
+
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert len(lines) == 1
+    log_record = json.loads(lines[0])
+    assert log_record["event"] == "prediction"
+    assert log_record["model_version"] == "fake@0000000"
+    assert log_record["label"] == 1
+    assert log_record["probability"] == 0.87
+    assert log_record["persistence"] == "disabled"
+    assert isinstance(log_record["latency"], (int, float))
+    assert auth["X-API-Key"] not in lines[0]
+
+
+def test_failed_predict_does_not_emit_log(client, valid_payload, capsys):
+    response = client.post("/predict", json=valid_payload)  # brak tokena
+    assert response.status_code == 401
+    assert capsys.readouterr().out.strip() == ""
