@@ -5,11 +5,13 @@ Uruchomienie lokalne (środowisko asi-ml, plik .env w katalogu głównym repo):
     uvicorn asi_project.api.main:create_app --factory --port 8000
 """
 
+import time
 from contextlib import asynccontextmanager
 
 import pandas as pd
 from fastapi import Depends, FastAPI, Request
 
+from asi_project.api.logging_utils import log_prediction
 from asi_project.api.repository import PredictionRepository, build_prediction_repository
 from asi_project.api.schemas import HealthResponse, PredictRequest, PredictResponse
 from asi_project.api.security import require_api_key
@@ -49,6 +51,7 @@ def create_app(
         dependencies=[Depends(require_api_key)],
     )
     def predict(payload: PredictRequest, request: Request) -> PredictResponse:
+        start = time.perf_counter()
         model = request.app.state.model
         # input normalization (model preprocessing zostaje wewnątrz zapisanego modelu)
         frame = normalize_input(pd.DataFrame([payload.model_dump()]))
@@ -63,6 +66,14 @@ def create_app(
             label=response.label,
             probability=response.probability,
             model_version=response.model_version,
+        )
+        t_pred = (time.perf_counter() - start) * 1000
+        log_prediction(
+            model_version=response.model_version,
+            label=response.label,
+            probability=response.probability,
+            persistence=request.app.state.settings.persistence,
+            t_pred=t_pred,
         )
         return response
 
