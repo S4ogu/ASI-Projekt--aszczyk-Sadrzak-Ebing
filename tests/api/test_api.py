@@ -131,6 +131,6 @@ def test_predict_emits_json_log(client, auth, valid_payload, capsys):
 
 
 def test_failed_predict_does_not_emit_log(client, valid_payload, capsys):
-    response = client.post("/predict", json=valid_payload)  # brak tokena
+    response = client.post("/predict", json=valid_payload)
     assert response.status_code == 401
     assert capsys.readouterr().out.strip() == ""
