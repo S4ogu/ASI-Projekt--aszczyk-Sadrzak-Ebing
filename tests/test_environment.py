@@ -20,7 +20,15 @@ def _requirements(path):
 
 def _conda_pins(repo_root):
     environment = yaml.safe_load((repo_root / "environment.yml").read_text(encoding="utf-8"))
-    return environment, dict(dep.split("=", 1) for dep in environment["dependencies"])
+    conda_dependencies = (dep for dep in environment["dependencies"] if isinstance(dep, str))
+    return environment, dict(dep.split("=", 1) for dep in conda_dependencies)
+
+
+def _pip_requirements(environment):
+    pip_dependencies = next(
+        dep["pip"] for dep in environment["dependencies"] if isinstance(dep, dict) and "pip" in dep
+    )
+    return set(pip_dependencies)
 
 
 def test_environment_uses_conda_forge_and_pins_everything(repo_root):
@@ -30,6 +38,16 @@ def test_environment_uses_conda_forge_and_pins_everything(repo_root):
     assert all(re.fullmatch(r"\d+(\.\d+)*", version) for version in pins.values())
     assert "black" not in pins
     assert not any(name.startswith("autogluon") or name == "wandb" for name in pins)
+
+
+def test_environment_installs_project_requirements(repo_root):
+    environment, _ = _conda_pins(repo_root)
+    pip_requirements = _pip_requirements(environment)
+
+    assert "-c constraints.txt" in pip_requirements
+    assert "-r requirements/preflight-s2.txt" in pip_requirements
+    assert "-r requirements/api.txt" in pip_requirements
+    assert "-e ." in pip_requirements
 
 
 def test_constraints_match_environment(repo_root):

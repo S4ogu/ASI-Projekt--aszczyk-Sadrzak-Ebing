@@ -11,6 +11,9 @@
 .env
 .env.*
 !.env.example
+.local-data/
+AutogluonModels/
+wandb/
 
 # Konfiguracja lokalna Kedro (od Sprintu 2): poświadczenia i ustawienia komputera.
 /conf/local/**

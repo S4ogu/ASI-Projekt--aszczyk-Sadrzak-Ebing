@@ -87,8 +87,64 @@ flowchart TB
 W Sprincie 1 pobieramy dane z UCI, sprawdzamy je względem kontraktu, normalizujemy i usuwamy z danych treningowych rekordy bez targetu. Następnie dzielimy dane zgodnie ze strategią `stratified_random` i uczymy pipeline, w którym imputacja, skalowanie oraz kodowanie kategorii są dopasowywane razem z LogisticRegression. Obecny baseline porównujemy z DummyClassifier i oceniamy na zbiorze testowym. W kolejnych sprintach wytrenowany model będzie zapisywany jako artefakt i używany przez API wywoływane z formularza. API zwróci klasę i prawdopodobieństwo, a wynik będzie mógł zostać zapisany w persistence. Zielone elementy oznaczają zakres istniejący po Sprincie 1; szare i przerywane oznaczają elementy planowane.
 <!-- DIAGRAM-V0:END -->
 
+## Stan po Sprincie 4
+
+Diagram v0 powyżej zachowuje pierwotne założenia zespołu. Poniższy diagram aktualizuje je
+przyrostowo: pokazuje działający lokalnie kontener API oraz elementy, które pozostają zakresem
+Sprintów 5-6.
+
+```mermaid
+flowchart LR
+    subgraph host["Komputer deweloperski"]
+        smoke["scripts/smoke_api.py"]
+        modelPackage[("Pakiet modelu<br/>katalog na hoście")]
+        sqlite[("SQLite<br/>.local-data/predictions.db")]
+    end
+
+    subgraph local["Lokalny kontener Docker (S4 — działa)"]
+        api["FastAPI<br/>/healthz · /predict"]
+        loadedModel["Model wczytany raz<br/>przy starcie API"]
+        repository["Repository SQL"]
+        api --> loadedModel
+        api --> repository
+    end
+
+    smoke -->|"HTTP + API_KEY"| api
+    api -->|"health / predykcja"| smoke
+    modelPackage -->|"bind mount tylko do odczytu"| loadedModel
+    repository -->|"bind mount"| sqlite
+
+    subgraph planned["Dalszy zakres"]
+        ui["Streamlit UI (S5)"]
+        postgres[("PostgreSQL<br/>Docker Compose (S5)")]
+        cloudApi["Cloud Run: API (S6)"]
+        cloudUi["Cloud Run: UI (S6)"]
+        cloudState["persistence=disabled<br/>lub decyzja o zewnętrznej bazie"]
+    end
+
+    ui -. "HTTP" .-> api
+    repository -. "ten sam kontrakt repository" .-> postgres
+    cloudUi -. "HTTP" .-> cloudApi
+    cloudApi -.-> cloudState
+    modelPackage -. "sposób dostarczenia do chmury do ustalenia" .-> cloudApi
+
+    classDef done fill:#e6f4ea,stroke:#27864a,color:#163d24;
+    classDef plannedStyle fill:#f3f4f6,stroke:#6b7280,stroke-dasharray:5 5,color:#374151;
+    class smoke,modelPackage,sqlite,api,loadedModel,repository done;
+    class ui,postgres,cloudApi,cloudUi,cloudState plannedStyle;
+```
+
+W Sprincie 4 zweryfikowaliśmy lokalnie `/healthz`, `/predict`, zapis SQLite na mountowanym
+wolumenie i smoke test. Pomiar kontenera z limitem 512 MiB osiągnął 269,3 MiB; `OOMKilled`
+wynosiło `false`. Model nie jest osobną usługą: API ładuje go do własnej pamięci. Pakiet użyty
+w lokalnym teście nie został potwierdzony jako artefakt wybrany w ADR-2, więc przed wdrożeniem
+trzeba sprawdzić właściwy pakiet i jego zależności. Dostarczanie modelu do Cloud Run pozostaje
+otwarte i zostanie rozstrzygnięte w kolejnych sprintach. Linie przerywane oznaczają planowane
+połączenia; elementy S4 oznaczają lokalnie zweryfikowany przepływ.
+
 ## Historia zmian architektury
 
 | Sprint | Zmiana | Powiązany ADR |
 |---|---|---|
 | S1 | diagram v0 | — |
+| S4 | stan lokalny: API w Dockerze, model przez mount, SQLite na wolumenie; S5-S6 pozostają planem | ADR-3 |

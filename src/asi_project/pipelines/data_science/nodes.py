@@ -22,6 +22,9 @@ try:  # pragma: no cover - optional dependency for Sprint 3
 except ImportError:  # pragma: no cover
     wandb = None
 
+if wandb is not None and not hasattr(wandb, "init"):
+    wandb = None
+
 try:  # pragma: no cover - optional dependency for Sprint 3
     from autogluon.tabular import TabularPredictor
 except ImportError:  # pragma: no cover
@@ -68,10 +71,10 @@ def _log_wandb_run(
         return
     project_name = str(wandb_params.get("project", "asi_project"))
     mode = os.environ.get("WANDB_MODE", str(wandb_params.get("mode", "disabled")))
+    run = wandb.init(
+        project=project_name, name=run_name or f"{model_type}-run", reinit=True, mode=mode
+    )
     try:
-        wandb.init(
-            project=project_name, name=run_name or f"{model_type}-run", reinit=True, mode=mode
-        )
         wandb.config.update(
             {
                 "model_type": model_type,
@@ -85,7 +88,7 @@ def _log_wandb_run(
         wandb.run.summary["git_sha"] = _git_sha()
         wandb.run.summary["dataset_fingerprint"] = _dataset_fingerprint()
     finally:
-        wandb.finish()
+        run.finish()
 
 
 def split_data(

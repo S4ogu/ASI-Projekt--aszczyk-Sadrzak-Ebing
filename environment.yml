@@ -3,10 +3,9 @@
 # Aktualizacja środowiska z onboardingu:
 #   conda env update -n asi-ml -f environment.yml --prune
 #
-# Wersje bazowe są dobrane pod ograniczenia AutoGluon 1.6.3, który instalujemy
-# dopiero w Sprincie 2 (requirements/preflight-s3.txt + constraints.txt).
-# Zestaw zostanie ostatecznie zamrożony po teście technicznym:
-#   python scripts/check_env.py --autogluon
+# Środowisko zawiera zależności API/modelu i sam pakiet projektu, więc po aktywacji
+# asi-ml można uruchamiać API, smoke testy, Kedro i testy projektu bez ręcznej instalacji.
+# Wersje bazowe są dobrane pod constraints.txt.
 name: asi-ml
 channels:
   - conda-forge
@@ -25,3 +24,8 @@ dependencies:
   - nbclient=0.10.2
   - pytest=8.3.5
   - pre-commit=4.2.0
+  - pip:
+      - -c constraints.txt
+      - -r requirements/preflight-s2.txt
+      - -r requirements/api.txt
+      - -e .

@@ -29,6 +29,17 @@ S1_MODULES = (
     "src/asi_project/metrics.py",
     "src/asi_project/model.py",
 )
+S1_SCRIPTS = (
+    "download_data.py",
+    "make_ci_sample.py",
+    "check_env.py",
+    "check_dod.py",
+    "check_metrics.py",
+    "project_status.py",
+    "run_notebook.py",
+    "build_issues.py",
+    "smoke_datasets.py",
+)
 
 
 def _load_script(repo_root, name):
@@ -87,7 +98,7 @@ def test_github_issues_are_generated_from_sprint_docs(repo_root):
 
 def test_sprint1_code_does_not_import_future_dependencies(repo_root):
     paths = [repo_root / name for name in S1_MODULES]
-    paths += sorted((repo_root / "scripts").glob("*.py"))
+    paths += [repo_root / "scripts" / name for name in S1_SCRIPTS]
     for path in paths:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in tree.body:
