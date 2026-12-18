@@ -44,7 +44,7 @@ def test_evaluate_logs_model_split_and_provenance_parameters(monkeypatch):
     class FakeWandb:
         def __init__(self):
             self.config = SimpleNamespace(update=self.update_config)
-            self.run = SimpleNamespace(summary={})
+            self.run = SimpleNamespace(summary={}, finish=self.finish)
             self.logged_config = None
 
         def init(self, **kwargs):
