@@ -6,3 +6,12 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 httpx==0.29.0
 sqlalchemy==2.1.10
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+scipy==1.16.0
+joblib==1.6.0
+pyyaml==6.0.2
+autogluon.tabular[lightgbm]==1.6.3
+# Required by the current local model package; remove when switching to the ADR-2 LightGBM artifact.
+catboost==1.2.10

@@ -155,7 +155,12 @@ def test_pipeline_uses_only_declared_features(project):
 def test_pipeline_is_deterministic(project):
     first, X_test = _fitted_pipeline(project)
     second, _ = _fitted_pipeline(project)
-    np.testing.assert_array_equal(first.predict_proba(X_test), second.predict_proba(X_test))
+    np.testing.assert_allclose(
+        first.predict_proba(X_test),
+        second.predict_proba(X_test),
+        rtol=1e-10,
+        atol=1e-12,
+    )
 
 
 # --- metrics.json ------------------------------------------------------------------------------

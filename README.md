@@ -66,13 +66,15 @@ git clone <adres repozytorium zespołu>
 cd <katalog repozytorium>
 conda env update -n asi-ml -f environment.yml --prune
 conda activate asi-ml
-python -m pip install --no-deps -e .
 pre-commit install
 python scripts/check_env.py
 pytest
 ```
 
-Na czystym starcie `pytest` przechodzi, a testy projektu są pomijane z komunikatem, co zrobić.
+`environment.yml` instaluje zależności Kedro, API/modelu oraz lokalny pakiet projektu w trybie
+edytowalnym. Po aktualizacji środowiska nie trzeba osobno instalować tych pakietów przed
+uruchomieniem pipeline'ów, smoke testów ani testów.
+
 Dalej postępujcie według [`docs/sprints/SPRINT_1.md`](docs/sprints/SPRINT_1.md). Postęp
 względem Definition of Done pokazuje `python scripts/check_dod.py --sprint 1`.
 
